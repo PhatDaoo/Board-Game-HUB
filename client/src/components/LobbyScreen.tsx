@@ -70,6 +70,11 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({
           </div>
         </div>
         <div className="topbar-actions">
+          {typeof window !== 'undefined' && window.location.pathname.includes('/monopoly') && (
+            <a href="../" className="btn-ghost btn-sm" style={{ textDecoration: 'none' }}>
+              ← BoardGame HUB
+            </a>
+          )}
           <span className={`server-pill ${serverConnected ? 'online' : 'offline'}`}>
             <span className="status-dot" />
             {serverConnected ? t('serverConnected') : t('serverOfflineHint')}

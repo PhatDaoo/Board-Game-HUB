@@ -1,4 +1,4 @@
-name: Deploy Web Monopoly to GitHub Pages
+name: Deploy BoardGame HUB to GitHub Pages
 
 on:
   push:
@@ -33,8 +33,16 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Build static client
+      - name: Build Monopoly client
         run: npm run build
+
+      - name: Assemble BoardGame HUB
+        run: |
+          mkdir -p dist/hub/monopoly dist/hub/ludo
+          cp hub/index.html dist/hub/index.html
+          touch dist/hub/.nojekyll
+          cp -r dist/client/* dist/hub/monopoly/
+          cp -r hub/ludo/* dist/hub/ludo/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -42,7 +50,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: dist/client
+          path: dist/hub
 
   deploy:
     environment:
