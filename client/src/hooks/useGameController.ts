@@ -3,7 +3,7 @@ import { ALL_TOKENS, PLAYER_COLORS } from '@shared/boardData';
 import { getNextBotAction } from '@shared/botAI';
 import { applyAction, createInitialGameState, PlayerInitInput } from '@shared/engine';
 import { EmoteId, GameAction, GameRules, GameState, RoomState, TokenId } from '@shared/types';
-import { getSocket, loadOnlineSession, saveOnlineSession } from '../services/socket';
+import { MonopolyP2PRoom } from '../services/p2pRoom';
 import { sound } from '../services/sound';
 import { useBoardAnimation } from './useBoardAnimation';
 
@@ -25,7 +25,6 @@ export interface ActiveEmote {
 
 export function useGameController() {
   const [mode, setMode] = useState<AppMode>('LOBBY');
-  const [serverConnected, setServerConnected] = useState(false);
   const [onlineRoom, setOnlineRoom] = useState<RoomState | null>(null);
   const [myPlayerId, setMyPlayerId] = useState<string | null>(null);
   const [offlineGame, setOfflineGame] = useState<GameState | null>(null);
@@ -33,6 +32,7 @@ export function useGameController() {
   const [lastError, setLastError] = useState<string | null>(null);
 
   const botTimerRef = useRef<number | null>(null);
+  const p2pRef = useRef<MonopolyP2PRoom | null>(null);
 
   const pushEmote = useCallback((playerId: string, emoteId: EmoteId) => {
     const id = `em_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -42,66 +42,23 @@ export function useGameController() {
     }, 2300);
   }, []);
 
-  // Connect Socket.IO & auto-reconnect saved session if any
   useEffect(() => {
-    const socket = getSocket();
-
-    const onConnect = () => {
-      setServerConnected(true);
-      const saved = loadOnlineSession();
-      if (saved) {
-        socket.emit(
-          'room:join',
-          {
-            code: saved.roomCode,
-            name: saved.name,
-            sessionToken: saved.sessionToken,
-          },
-          (res: { ok: boolean; room?: RoomState; playerId?: string }) => {
-            if (res?.ok && res.room && res.playerId) {
-              setOnlineRoom(res.room);
-              setMyPlayerId(res.playerId);
-              setMode(res.room.status === 'PLAYING' ? 'PLAYING_ONLINE' : 'ONLINE_WAITING');
-            } else {
-              saveOnlineSession(null);
-            }
-          },
-        );
-      }
-    };
-
-    const onDisconnect = () => {
-      setServerConnected(false);
-    };
-
-    const onRoomUpdate = (room: RoomState) => {
-      setOnlineRoom(room);
-      setMode((prev) => {
-        if (prev === 'LOBBY' || prev === 'PLAYING_OFFLINE') return prev;
-        return room.status === 'PLAYING' ? 'PLAYING_ONLINE' : 'ONLINE_WAITING';
-      });
-    };
-
-    const onEmote = (payload: { playerId: string; emoteId: EmoteId }) => {
-      if (payload?.playerId && payload?.emoteId) {
-        pushEmote(payload.playerId, payload.emoteId);
-      }
-    };
-
-    socket.on('connect', onConnect);
-    socket.on('disconnect', onDisconnect);
-    socket.on('room:update', onRoomUpdate);
-    socket.on('room:emote', onEmote);
-
-    if (socket.connected) {
-      onConnect();
-    }
-
+    const roomClient = new MonopolyP2PRoom({
+      onRoomUpdate: (room) => {
+        setOnlineRoom(room);
+        setMode((prev) => {
+          if (prev === 'PLAYING_OFFLINE') return prev;
+          return room.status === 'PLAYING' ? 'PLAYING_ONLINE' : 'ONLINE_WAITING';
+        });
+      },
+      onEmote: (pid, em) => pushEmote(pid, em),
+      onError: (err) => setLastError(err),
+      onDisconnected: () => setLastError('HOST_DISCONNECTED'),
+    });
+    p2pRef.current = roomClient;
     return () => {
-      socket.off('connect', onConnect);
-      socket.off('disconnect', onDisconnect);
-      socket.off('room:update', onRoomUpdate);
-      socket.off('room:emote', onEmote);
+      roomClient.destroy();
+      p2pRef.current = null;
     };
   }, [pushEmote]);
 
@@ -110,7 +67,7 @@ export function useGameController() {
 
   const animation = useBoardAnimation(gameState);
 
-  // Offline Bot AI Scheduler (waits until tile-by-tile movement animation finishes)
+  // Offline Bot AI Scheduler
   useEffect(() => {
     if (botTimerRef.current) {
       window.clearTimeout(botTimerRef.current);
@@ -126,9 +83,7 @@ export function useGameController() {
         ? 1250
         : botAction.type === 'PLACE_BID' || botAction.type === 'PASS_AUCTION'
           ? 1050
-          : botAction.type === 'END_TURN'
-            ? 1100
-            : 1050;
+          : 1050;
 
     botTimerRef.current = window.setTimeout(() => {
       setOfflineGame((prev) => {
@@ -174,6 +129,7 @@ export function useGameController() {
 
   const startOfflineGame = useCallback((setup: OfflineSetup) => {
     setLastError(null);
+    p2pRef.current?.destroy();
     const totalHumans = Math.max(1, Math.min(6, setup.humanCount));
     const totalBots = Math.max(0, Math.min(6 - totalHumans, setup.botCount));
     const usedTokens = new Set<TokenId>([setup.token]);
@@ -210,122 +166,62 @@ export function useGameController() {
     sound.playBuy();
   }, []);
 
-  const createOnlineRoom = useCallback(
-    (name: string, token: TokenId, rules: GameRules) => {
-      setLastError(null);
-      const socket = getSocket();
-      socket.emit(
-        'room:create',
-        { name, token, rules },
-        (res: {
-          ok: boolean;
-          roomCode?: string;
-          playerId?: string;
-          sessionToken?: string;
-          room?: RoomState;
-          error?: string;
-        }) => {
-          if (res?.ok && res.room && res.playerId && res.roomCode && res.sessionToken) {
-            saveOnlineSession({
-              roomCode: res.roomCode,
-              playerId: res.playerId,
-              sessionToken: res.sessionToken,
-              name,
-            });
-            setOnlineRoom(res.room);
-            setMyPlayerId(res.playerId);
-            setMode('ONLINE_WAITING');
-          } else {
-            setLastError(res?.error ?? 'ERROR');
-          }
-        },
-      );
-    },
+  const createOnlineRoom = useCallback(async (name: string, token: TokenId, rules: GameRules) => {
+    setLastError(null);
+    if (!p2pRef.current) return;
+    const res = await p2pRef.current.createRoom(name, token, rules);
+    if (res.ok) {
+      setOnlineRoom(res.room);
+      setMyPlayerId(res.playerId);
+      setMode('ONLINE_WAITING');
+    } else {
+      setLastError(res.error);
+    }
+  }, []);
+
+  const joinOnlineRoom = useCallback(async (code: string, name: string, token: TokenId) => {
+    setLastError(null);
+    if (!p2pRef.current) return;
+    const res = await p2pRef.current.joinRoom(code, name, token);
+    if (res.ok) {
+      setOnlineRoom(res.room);
+      setMyPlayerId(res.playerId);
+      setMode(res.room.status === 'PLAYING' ? 'PLAYING_ONLINE' : 'ONLINE_WAITING');
+    } else {
+      setLastError(res.error);
+    }
+  }, []);
+
+  const toggleReady = useCallback(() => p2pRef.current?.toggleReady(), []);
+  const updateRoomRules = useCallback(
+    (rules: Partial<GameRules>) => p2pRef.current?.updateRules(rules),
     [],
   );
-
-  const joinOnlineRoom = useCallback((code: string, name: string, token: TokenId) => {
-    setLastError(null);
-    const socket = getSocket();
-    socket.emit(
-      'room:join',
-      { code: code.trim().toUpperCase(), name, token },
-      (res: {
-        ok: boolean;
-        roomCode?: string;
-        playerId?: string;
-        sessionToken?: string;
-        room?: RoomState;
-        error?: string;
-      }) => {
-        if (res?.ok && res.room && res.playerId && res.roomCode && res.sessionToken) {
-          saveOnlineSession({
-            roomCode: res.roomCode,
-            playerId: res.playerId,
-            sessionToken: res.sessionToken,
-            name,
-          });
-          setOnlineRoom(res.room);
-          setMyPlayerId(res.playerId);
-          setMode(res.room.status === 'PLAYING' ? 'PLAYING_ONLINE' : 'ONLINE_WAITING');
-        } else {
-          setLastError(res?.error ?? 'ROOM_NOT_FOUND');
-        }
-      },
-    );
-  }, []);
-
-  const toggleReady = useCallback(() => {
-    getSocket().emit('room:toggleReady');
-  }, []);
-
-  const updateRoomRules = useCallback((rules: Partial<GameRules>) => {
-    getSocket().emit('room:updateRules', rules);
-  }, []);
-
-  const addBotToRoom = useCallback(() => {
-    getSocket().emit('room:addBot');
-  }, []);
-
-  const removeBotFromRoom = useCallback((botId: string) => {
-    getSocket().emit('room:removeBot', botId);
-  }, []);
-
+  const addBotToRoom = useCallback(() => p2pRef.current?.addBot(), []);
+  const removeBotFromRoom = useCallback((botId: string) => p2pRef.current?.removeBot(botId), []);
   const startOnlineMatch = useCallback(() => {
     setLastError(null);
-    getSocket().emit('room:start', (res: { ok: boolean; error?: string }) => {
-      if (!res?.ok && res?.error) {
-        setLastError(res.error);
-      }
-    });
+    const res = p2pRef.current?.startMatch();
+    if (res && !res.ok && res.error) setLastError(res.error);
   }, []);
 
-  const sendChat = useCallback((text: string) => {
-    getSocket().emit('room:chat', text);
-  }, []);
-
+  const sendChat = useCallback((text: string) => p2pRef.current?.sendChat(text), []);
   const sendEmote = useCallback(
     (emoteId: EmoteId, playerId: string) => {
-      if (mode === 'PLAYING_ONLINE') {
-        getSocket().emit('room:emote', emoteId);
-      } else {
-        pushEmote(playerId, emoteId);
-      }
+      if (mode === 'PLAYING_ONLINE') p2pRef.current?.sendEmote(emoteId);
+      else pushEmote(playerId, emoteId);
     },
     [mode, pushEmote],
   );
 
   const leaveToLobby = useCallback(() => {
-    if (mode === 'ONLINE_WAITING' || mode === 'PLAYING_ONLINE') {
-      getSocket().emit('room:leave');
-      saveOnlineSession(null);
-      setOnlineRoom(null);
-    }
+    p2pRef.current?.destroy();
+    setOnlineRoom(null);
     setOfflineGame(null);
     setMyPlayerId(null);
     setLastError(null);
     setMode('LOBBY');
-  }, [mode]);
+  }, []);
 
   const dispatchAction = useCallback(
     (action: GameAction) => {
@@ -342,24 +238,17 @@ export function useGameController() {
           return res.state;
         });
       } else if (mode === 'PLAYING_ONLINE') {
-        getSocket().emit('game:action', action, (res: { ok: boolean; error?: string }) => {
-          if (!res?.ok) {
-            setLastError(res?.error ?? 'ERROR');
-          } else {
-            playSoundForAction(action);
-          }
-        });
+        p2pRef.current?.sendAction(action);
+        playSoundForAction(action);
       }
     },
     [mode],
   );
 
-  // In offline Pass & Play, determine which human player is currently acting
   const activeControlledPlayerId: string | null = (() => {
     if (!gameState) return myPlayerId;
     if (mode === 'PLAYING_ONLINE') return myPlayerId;
 
-    // Offline mode: control whichever human needs to act!
     if (gameState.pendingTrade) {
       const recipient = gameState.players.find((p) => p.id === gameState.pendingTrade!.toPlayerId);
       if (recipient && !recipient.isBot) return recipient.id;
@@ -392,7 +281,7 @@ export function useGameController() {
 
   return {
     mode,
-    serverConnected,
+    serverConnected: true, // PeerJS WebRTC P2P is always available in browser (including GitHub Pages!)
     onlineRoom,
     gameState,
     animation,
