@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BoardGame HUB — Cờ Tỷ Phú 3D & Cờ Cá Ngựa 3D</title>
+    <title>BoardGame HUB — Cờ Tỷ Phú, Cờ Cá Ngựa & Cờ Vua 3D</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -129,6 +129,9 @@
       .banner-ludo {
         background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #16a34a 100%);
       }
+      .banner-chess {
+        background: linear-gradient(135deg, #3f2817 0%, #7c4d25 55%, #d97706 100%);
+      }
       .card-banner h2 {
         margin: 0;
         font-family: 'Fraunces', Georgia, serif;
@@ -229,9 +232,27 @@
             <div class="pill-list">
               <span class="pill">2 Dice VN Rules</span>
               <span class="pill">3D Horses</span>
-              <span class="pill">Bot AI + Pass & Play</span>
+              <span class="pill">P2P Online + Bot AI</span>
             </div>
             <div class="play-btn" id="l-btn">Chơi Cờ Cá Ngựa →</div>
+          </div>
+        </a>
+
+        <a class="game-card" href="./chess/">
+          <div class="card-banner banner-chess">
+            <h2 id="c-title">Cờ Vua 3D</h2>
+            <span class="tag">2P</span>
+          </div>
+          <div class="card-body">
+            <p id="c-desc">
+              Chuẩn Quốc Tế FIDE đầy đủ (Nhập thành, Bắt tốt qua đường, Phong cấp, Đồng hồ cờ chớp, Chess960), quân cờ 3D điêu khắc, Bot AI Alpha-Beta & Online P2P.
+            </p>
+            <div class="pill-list">
+              <span class="pill">FIDE + Chess960</span>
+              <span class="pill">3D Staunton</span>
+              <span class="pill">P2P Online + Bot AI</span>
+            </div>
+            <div class="play-btn" id="c-btn">Chơi Cờ Vua →</div>
           </div>
         </a>
       </main>
@@ -247,6 +268,9 @@
           lTitle: 'Cờ Cá Ngựa 3D',
           lDesc: 'Luật 2 Xúc Xắc chuẩn Việt Nam (ra chuồng 1–6 / Đôi, cản đường, đá quân, leo cầu thang bậc 1→6), quân Cá Ngựa 3D & Luật Mở Rộng tùy chọn.',
           lBtn: 'Chơi Cờ Cá Ngựa →',
+          cTitle: 'Cờ Vua 3D',
+          cDesc: 'Chuẩn Quốc Tế FIDE đầy đủ (Nhập thành, Bắt tốt qua đường, Phong cấp, Đồng hồ cờ chớp, Chess960), quân cờ 3D điêu khắc, Bot AI Alpha-Beta & Online P2P.',
+          cBtn: 'Chơi Cờ Vua →',
         },
         en: {
           sub: 'Classic 3D Tabletop Boardgame Collection • Play on PC & iPad',
@@ -256,6 +280,9 @@
           lTitle: '3D Horse Race Ludo',
           lDesc: 'Authentic Vietnamese 2-Dice rules (Doubles/1–6 deploy, path blocking, kicking, 1→6 home staircase), 3D horses & optional expansions.',
           lBtn: 'Play Horse Race Ludo →',
+          cTitle: '3D Classic Chess',
+          cDesc: 'Full FIDE rules (Castling, En Passant, Promotion, Blitz/Rapid clocks, Chess960), sculpted 3D Staunton pieces, Alpha-Beta Bot AI & P2P Online.',
+          cBtn: 'Play Chess →',
         },
       };
       function applyLang(lang) {
@@ -268,11 +295,15 @@
         document.getElementById('l-title').textContent = c.lTitle;
         document.getElementById('l-desc').textContent = c.lDesc;
         document.getElementById('l-btn').textContent = c.lBtn;
+        document.getElementById('c-title').textContent = c.cTitle;
+        document.getElementById('c-desc').textContent = c.cDesc;
+        document.getElementById('c-btn').textContent = c.cBtn;
         document.getElementById('btn-vi').classList.toggle('active', lang === 'vi');
         document.getElementById('btn-en').classList.toggle('active', lang === 'en');
         try {
           localStorage.setItem('monopoly_locale', lang);
           localStorage.setItem('ludo_locale', lang);
+          localStorage.setItem('chess_locale', lang);
         } catch {}
       }
       document.getElementById('btn-vi').onclick = () => applyLang('vi');
