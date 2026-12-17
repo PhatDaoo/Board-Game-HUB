@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BoardGame HUB — Cờ Tỷ Phú, Cờ Cá Ngựa & Cờ Vua 3D</title>
+    <title>BoardGame HUB — Cờ Tỷ Phú, Cá Ngựa, Cờ Vua & Cờ Caro</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -132,6 +132,9 @@
       .banner-chess {
         background: linear-gradient(135deg, #3f2817 0%, #7c4d25 55%, #d97706 100%);
       }
+      .banner-caro {
+        background: linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #2563eb 100%);
+      }
       .card-banner h2 {
         margin: 0;
         font-family: 'Fraunces', Georgia, serif;
@@ -255,6 +258,24 @@
             <div class="play-btn" id="c-btn">Chơi Cờ Vua →</div>
           </div>
         </a>
+
+        <a class="game-card" href="./caro/">
+          <div class="card-banner banner-caro">
+            <h2 id="k-title">Cờ Caro 15×15</h2>
+            <span class="tag">2P</span>
+          </div>
+          <div class="card-body">
+            <p id="k-desc">
+              Bàn 15×15 & 19×19, chuẩn Luật Chặn 2 Đầu Việt Nam hoặc Gomoku tự do, Bot AI 3 cấp độ & Phòng Online P2P.
+            </p>
+            <div class="pill-list">
+              <span class="pill">15×15 & 19×19</span>
+              <span class="pill">VN Block-2-Ends</span>
+              <span class="pill">P2P Online + Bot AI</span>
+            </div>
+            <div class="play-btn" id="k-btn">Chơi Cờ Caro →</div>
+          </div>
+        </a>
       </main>
     </div>
 
@@ -271,6 +292,9 @@
           cTitle: 'Cờ Vua 3D',
           cDesc: 'Chuẩn Quốc Tế FIDE đầy đủ (Nhập thành, Bắt tốt qua đường, Phong cấp, Đồng hồ cờ chớp, Chess960), quân cờ 3D điêu khắc, Bot AI Alpha-Beta & Online P2P.',
           cBtn: 'Chơi Cờ Vua →',
+          kTitle: 'Cờ Caro 15×15',
+          kDesc: 'Bàn 15×15 & 19×19, chuẩn Luật Chặn 2 Đầu Việt Nam hoặc Gomoku tự do, Bot AI 3 cấp độ & Phòng Online P2P.',
+          kBtn: 'Chơi Cờ Caro →',
         },
         en: {
           sub: 'Classic 3D Tabletop Boardgame Collection • Play on PC & iPad',
@@ -283,6 +307,9 @@
           cTitle: '3D Classic Chess',
           cDesc: 'Full FIDE rules (Castling, En Passant, Promotion, Blitz/Rapid clocks, Chess960), sculpted 3D Staunton pieces, Alpha-Beta Bot AI & P2P Online.',
           cBtn: 'Play Chess →',
+          kTitle: 'Caro / Gomoku 15×15',
+          kDesc: '15×15 & 19×19 grid, toggleable Vietnamese Block-Two-Ends rule, 3-level tactical Bot AI & P2P Online rooms.',
+          kBtn: 'Play Caro →',
         },
       };
       function applyLang(lang) {
@@ -298,12 +325,16 @@
         document.getElementById('c-title').textContent = c.cTitle;
         document.getElementById('c-desc').textContent = c.cDesc;
         document.getElementById('c-btn').textContent = c.cBtn;
+        document.getElementById('k-title').textContent = c.kTitle;
+        document.getElementById('k-desc').textContent = c.kDesc;
+        document.getElementById('k-btn').textContent = c.kBtn;
         document.getElementById('btn-vi').classList.toggle('active', lang === 'vi');
         document.getElementById('btn-en').classList.toggle('active', lang === 'en');
         try {
           localStorage.setItem('monopoly_locale', lang);
           localStorage.setItem('ludo_locale', lang);
           localStorage.setItem('chess_locale', lang);
+          localStorage.setItem('caro_locale', lang);
         } catch {}
       }
       document.getElementById('btn-vi').onclick = () => applyLang('vi');

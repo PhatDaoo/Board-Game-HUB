@@ -38,12 +38,13 @@ jobs:
 
       - name: Assemble BoardGame HUB
         run: |
-          mkdir -p dist/hub/monopoly dist/hub/ludo dist/hub/chess
+          mkdir -p dist/hub/monopoly dist/hub/ludo dist/hub/chess dist/hub/caro
           cp hub/index.html dist/hub/index.html
           touch dist/hub/.nojekyll
           cp -r dist/client/* dist/hub/monopoly/
           cp -r hub/ludo/* dist/hub/ludo/
           cp -r hub/chess/* dist/hub/chess/
+          cp -r hub/caro/* dist/hub/caro/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
