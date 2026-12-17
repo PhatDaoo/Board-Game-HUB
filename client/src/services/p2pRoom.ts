@@ -14,11 +14,45 @@ import {
 
 const PEER_PREFIX = 'bghub-mono-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const ICE_SERVERS = [
+const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun2.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  {
+    urls: [
+      'turn:openrelay.metered.ca:80',
+      'turn:openrelay.metered.ca:443',
+      'turn:openrelay.metered.ca:443?transport=tcp',
+      'turns:openrelay.metered.ca:443?transport=tcp',
+    ],
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
 ];
+
+function getPeerConfig(): { config: RTCConfiguration } {
+  const iceServers: RTCIceServer[] = [];
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  if (env?.VITE_TURN_URL) {
+    iceServers.push({
+      urls: env.VITE_TURN_URL.split(',').map((u) => u.trim()).filter(Boolean),
+      ...(env.VITE_TURN_USERNAME ? { username: env.VITE_TURN_USERNAME } : {}),
+      ...(env.VITE_TURN_CREDENTIAL ? { credential: env.VITE_TURN_CREDENTIAL } : {}),
+    });
+  }
+  try {
+    const raw = window.localStorage.getItem('bghub_ice_servers');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) iceServers.push(...(parsed as RTCIceServer[]));
+    }
+  } catch {
+    // ignore malformed custom ICE config
+  }
+  iceServers.push(...DEFAULT_ICE_SERVERS);
+  return { config: { iceServers, iceCandidatePoolSize: 4 } };
+}
 
 type P2PMessage =
   | { type: 'join'; name: string; token?: TokenId }
@@ -213,9 +247,7 @@ export class MonopolyP2PRoom {
     return new Promise((resolve) => {
       const code = generateRoomCode();
       const playerId = generateId('p');
-      const peer = new Peer(`${PEER_PREFIX}${code}`, {
-        config: { iceServers: ICE_SERVERS },
-      });
+      const peer = new Peer(`${PEER_PREFIX}${code}`, getPeerConfig());
       this.peer = peer;
       let settled = false;
 
@@ -225,7 +257,7 @@ export class MonopolyP2PRoom {
           this.destroy();
           resolve({ ok: false, error: 'P2P_TIMEOUT' });
         }
-      }, 10_000);
+      }, 20_000);
 
       peer.on('open', () => {
         if (settled) return;
@@ -372,7 +404,7 @@ export class MonopolyP2PRoom {
     this.destroy();
     const cleanCode = code.trim().toUpperCase();
     return new Promise((resolve) => {
-      const peer = new Peer({ config: { iceServers: ICE_SERVERS } });
+      const peer = new Peer(getPeerConfig());
       this.peer = peer;
       let settled = false;
 
@@ -382,7 +414,7 @@ export class MonopolyP2PRoom {
           this.destroy();
           resolve({ ok: false, error: 'ROOM_NOT_FOUND' });
         }
-      }, 10_000);
+      }, 20_000);
 
       peer.on('open', () => {
         const conn = peer.connect(`${PEER_PREFIX}${cleanCode}`, { reliable: true });
