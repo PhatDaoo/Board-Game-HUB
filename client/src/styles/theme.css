@@ -1,19 +1,19 @@
 :root {
-  --bg-table: #1f242d;
-  --bg-panel: #272d38;
-  --bg-card: #303746;
+  --bg-table: #0f172a;
+  --bg-panel: #192134;
+  --bg-card: #1e293b;
   --board-linen: #f3efe6;
   --board-center: #e7e1d3;
-  --ink: #1a1d24;
-  --ink-muted: #5b6270;
-  --text-light: #f4f6f9;
-  --text-dim: #b4bccb;
-  --accent-primary: #d93829;
-  --accent-gold: #e8be2e;
-  --accent-green: #2b8a56;
-  --accent-blue: #1e64b7;
-  --border-dark: #3a4252;
-  --radius: 12px;
+  --ink: #0f172a;
+  --ink-muted: #64748b;
+  --text-light: #f8fafc;
+  --text-dim: #94a3b8;
+  --accent-primary: #dc2626;
+  --accent-gold: #f59e0b;
+  --accent-green: #15803d;
+  --accent-blue: #2563eb;
+  --border-dark: rgba(255, 255, 255, 0.12);
+  --radius: 14px;
 }
 
 * {
@@ -26,10 +26,27 @@ body,
   margin: 0;
   padding: 0;
   min-height: 100dvh;
-  background: radial-gradient(circle at top, #29303d 0%, var(--bg-table) 65%);
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(21, 128, 61, 0.24), transparent 62%),
+    radial-gradient(ellipse 55% 40% at 88% 12%, rgba(217, 119, 6, 0.14), transparent 55%),
+    var(--bg-table);
   color: var(--text-light);
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   overscroll-behavior: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 body.viewport-locked {
@@ -49,8 +66,9 @@ select {
 /* ---------------- LANGUAGE TOGGLE ---------------- */
 .lang-toggle {
   display: inline-flex;
-  background: #161a21;
-  border: 1.5px solid var(--border-dark);
+  flex-shrink: 0;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid var(--border-dark);
   border-radius: 999px;
   padding: 3px;
   gap: 2px;
@@ -62,36 +80,35 @@ select {
   color: var(--text-dim);
   font-weight: 700;
   font-size: 12px;
-  padding: 5px 11px;
+  padding: 5px 12px;
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.16s ease;
 }
 
 .lang-toggle-btn.active {
-  background: var(--board-linen);
-  color: var(--ink);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  background: var(--accent-gold);
+  color: #0b0f18;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
 }
 
-/* ---------------- BUTTONS ---------------- */
+/* ---------------- BUTTONS (shadcn/ui style) ---------------- */
 .btn-primary,
 .btn-secondary,
 .btn-danger,
 .btn-ghost {
-  border: 2px solid var(--ink);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
   font-weight: 700;
   cursor: pointer;
   padding: 9px 15px;
   font-size: 14px;
-  transition: transform 0.1s ease, filter 0.15s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
 }
 
 .btn-primary:hover:not(:disabled),
 .btn-secondary:hover:not(:disabled),
 .btn-danger:hover:not(:disabled) {
-  filter: brightness(1.06);
   transform: translateY(-1px);
 }
 
@@ -105,29 +122,42 @@ select {
 .btn-primary {
   background: var(--accent-green);
   color: #ffffff;
-  box-shadow: 0 3px 0 var(--ink);
+  border-color: rgba(52, 211, 153, 0.25);
+  box-shadow: 0 4px 14px rgba(21, 128, 61, 0.35);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #16a34a;
 }
 
 .btn-secondary {
-  background: var(--board-linen);
-  color: var(--ink);
-  box-shadow: 0 3px 0 var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-light);
+  border-color: var(--border-dark);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .btn-danger {
-  background: var(--accent-primary);
-  color: #ffffff;
-  box-shadow: 0 3px 0 var(--ink);
+  background: rgba(220, 38, 38, 0.16);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.28);
 }
 
 .btn-ghost {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text-light);
-  border: 1.5px solid var(--border-dark);
+  border: 1px solid var(--border-dark);
 }
 
 .btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .btn-lg {
@@ -164,10 +194,9 @@ select {
 
 .lobby-topbar {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   margin-bottom: 14px;
 }
 
@@ -215,7 +244,17 @@ select {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.topbar-actions > a,
+.topbar-actions > button,
+.topbar-actions > .server-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .server-pill {
@@ -223,11 +262,12 @@ select {
   align-items: center;
   gap: 7px;
   font-size: 12px;
+  font-weight: 600;
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-dark);
-  color: var(--text-dim);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
 }
 
 .status-dot {
@@ -2523,4 +2563,83 @@ select {
   .lobby-grid {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ==================== BOARDGAME HUB UNIFIED SHADCN DARK THEME ==================== */
+.lobby-card {
+  background: rgba(25, 33, 52, 0.94);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+}
+
+.lobby-card .mode-tab {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  border-radius: 12px;
+}
+
+.lobby-card .mode-tab span {
+  color: #94a3b8;
+}
+
+.lobby-card .mode-tab.active {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+}
+
+.lobby-card .text-input,
+.lobby-card .select-input {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  border-radius: 10px;
+}
+
+.lobby-card .text-input:focus,
+.lobby-card .select-input:focus {
+  border-color: #22c55e;
+}
+
+.lobby-card .token-choice,
+.lobby-card .theme-choice,
+.lobby-card .expansion-row,
+.lobby-card .counter-btn {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  border-radius: 11px;
+}
+
+.lobby-card .token-choice.selected,
+.lobby-card .theme-choice.selected,
+.lobby-card .expansion-row.active,
+.lobby-card .counter-btn.active {
+  background: rgba(21, 128, 61, 0.24);
+  border-color: #22c55e;
+  box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+}
+
+.lobby-card .rules-box,
+.lobby-card .expansions-panel {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+}
+
+.lobby-card .expansion-desc,
+.lobby-card .theme-choice span,
+.lobby-card .muted-hint {
+  color: #94a3b8;
+}
+
+.game-topbar {
+  background: rgba(15, 23, 42, 0.88);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
 }
