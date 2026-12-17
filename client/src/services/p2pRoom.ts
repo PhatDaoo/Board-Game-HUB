@@ -19,21 +19,31 @@ const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun1.l.google.com:19302' },
   { urls: 'stun:stun.cloudflare.com:3478' },
   { urls: 'stun:stun.relay.metered.ca:80' },
-  {
-    urls: [
-      'turn:openrelay.metered.ca:80',
-      'turn:openrelay.metered.ca:443',
-      'turn:openrelay.metered.ca:443?transport=tcp',
-      'turns:openrelay.metered.ca:443?transport=tcp',
-    ],
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
 ];
 
-function getPeerConfig(): { config: RTCConfiguration } {
+async function resolvePeerConfig(): Promise<{ config: RTCConfiguration }> {
   const iceServers: RTCIceServer[] = [];
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  let meteredUrl = env?.VITE_METERED_API_URL || '';
+  try {
+    meteredUrl = window.localStorage.getItem('bghub_metered_url') || meteredUrl;
+  } catch {
+    // ignore
+  }
+  if (meteredUrl) {
+    try {
+      const ctrl = new AbortController();
+      const t = window.setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch(meteredUrl, { signal: ctrl.signal });
+      window.clearTimeout(t);
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list)) iceServers.push(...(list as RTCIceServer[]));
+      }
+    } catch {
+      // fall back to static/STUN servers
+    }
+  }
   if (env?.VITE_TURN_URL) {
     iceServers.push({
       urls: env.VITE_TURN_URL.split(',').map((u) => u.trim()).filter(Boolean),
@@ -238,17 +248,23 @@ export class MonopolyP2PRoom {
     }, Math.max(baseDelay, animWait));
   }
 
-  createRoom(
+  async createRoom(
     name: string,
     token: TokenId,
     rules: GameRules,
   ): Promise<{ ok: true; roomCode: string; playerId: string; room: RoomState } | { ok: false; error: string }> {
     this.destroy();
+    const peerConfig = await resolvePeerConfig();
     return new Promise((resolve) => {
       const code = generateRoomCode();
       const playerId = generateId('p');
-      const peer = new Peer(`${PEER_PREFIX}${code}`, getPeerConfig());
+      const peer = new Peer(`${PEER_PREFIX}${code}`, peerConfig);
       this.peer = peer;
+      peer.on('disconnected', () => {
+        if (!peer.destroyed) {
+          try { peer.reconnect(); } catch { /* ignore */ }
+        }
+      });
       let settled = false;
 
       const timeout = window.setTimeout(() => {
@@ -396,21 +412,30 @@ export class MonopolyP2PRoom {
     });
   }
 
-  joinRoom(
+  async joinRoom(
     code: string,
     name: string,
     token: TokenId,
   ): Promise<{ ok: true; roomCode: string; playerId: string; room: RoomState } | { ok: false; error: string }> {
     this.destroy();
     const cleanCode = code.trim().toUpperCase();
+    const peerConfig = await resolvePeerConfig();
     return new Promise((resolve) => {
-      const peer = new Peer(getPeerConfig());
+      const peer = new Peer(peerConfig);
       this.peer = peer;
       let settled = false;
+      let joinRetry: number | null = null;
+      const clearJoinRetry = () => {
+        if (joinRetry !== null) {
+          window.clearInterval(joinRetry);
+          joinRetry = null;
+        }
+      };
 
       const timeout = window.setTimeout(() => {
         if (!settled) {
           settled = true;
+          clearJoinRetry();
           this.destroy();
           resolve({ ok: false, error: 'ROOM_NOT_FOUND' });
         }
@@ -420,8 +445,15 @@ export class MonopolyP2PRoom {
         const conn = peer.connect(`${PEER_PREFIX}${cleanCode}`, { reliable: true });
         this.hostConn = conn;
 
+        const sendJoin = () => {
+          if (!settled && conn.open) {
+            conn.send({ type: 'join', name, token } satisfies P2PMessage);
+          }
+        };
         conn.on('open', () => {
-          conn.send({ type: 'join', name, token } satisfies P2PMessage);
+          sendJoin();
+          clearJoinRetry();
+          joinRetry = window.setInterval(sendJoin, 1500);
         });
 
         conn.on('data', (raw) => {
@@ -429,6 +461,7 @@ export class MonopolyP2PRoom {
           if (!msg || typeof msg !== 'object') return;
           if (msg.type === 'join_ok' && !settled) {
             settled = true;
+            clearJoinRetry();
             window.clearTimeout(timeout);
             this.role = 'guest';
             this.myPlayerId = msg.playerId;
@@ -437,6 +470,7 @@ export class MonopolyP2PRoom {
             resolve({ ok: true, roomCode: cleanCode, playerId: msg.playerId, room: msg.room });
           } else if (msg.type === 'join_err' && !settled) {
             settled = true;
+            clearJoinRetry();
             window.clearTimeout(timeout);
             this.destroy();
             resolve({ ok: false, error: msg.error });
