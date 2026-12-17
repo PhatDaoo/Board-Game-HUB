@@ -21,27 +21,43 @@ const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.relay.metered.ca:80' },
 ];
 
+const DEFAULT_METERED_API_URL =
+  'https://bghub.metered.live/api/v1/turn/credentials?apiKey=3eff44e218a21374dbb2d3163ac34aa9653c';
+let cachedMeteredServers: { url: string; fetchedAt: number; servers: RTCIceServer[] } | null = null;
+
 async function resolvePeerConfig(): Promise<{ config: RTCConfiguration }> {
   const iceServers: RTCIceServer[] = [];
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  let meteredUrl = env?.VITE_METERED_API_URL || '';
+  let meteredUrl = env?.VITE_METERED_API_URL || DEFAULT_METERED_API_URL;
   try {
     meteredUrl = window.localStorage.getItem('bghub_metered_url') || meteredUrl;
   } catch {
     // ignore
   }
   if (meteredUrl) {
-    try {
-      const ctrl = new AbortController();
-      const t = window.setTimeout(() => ctrl.abort(), 3000);
-      const res = await fetch(meteredUrl, { signal: ctrl.signal });
-      window.clearTimeout(t);
-      if (res.ok) {
-        const list = await res.json();
-        if (Array.isArray(list)) iceServers.push(...(list as RTCIceServer[]));
+    if (
+      cachedMeteredServers &&
+      cachedMeteredServers.url === meteredUrl &&
+      Date.now() - cachedMeteredServers.fetchedAt < 5 * 60_000
+    ) {
+      iceServers.push(...cachedMeteredServers.servers);
+    } else {
+      try {
+        const ctrl = new AbortController();
+        const t = window.setTimeout(() => ctrl.abort(), 4000);
+        const res = await fetch(meteredUrl, { signal: ctrl.signal });
+        window.clearTimeout(t);
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            const servers = list as RTCIceServer[];
+            cachedMeteredServers = { url: meteredUrl, fetchedAt: Date.now(), servers };
+            iceServers.push(...servers);
+          }
+        }
+      } catch {
+        // fall back to static/STUN servers
       }
-    } catch {
-      // fall back to static/STUN servers
     }
   }
   if (env?.VITE_TURN_URL) {
