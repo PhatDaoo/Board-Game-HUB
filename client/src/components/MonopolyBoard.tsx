@@ -543,6 +543,7 @@ export const MonopolyBoard: React.FC<MonopolyBoardProps> = ({
           return (
             <div
               key={tile.id}
+              data-tile-id={tile.id}
               role="button"
               tabIndex={0}
               onClick={() => handleTileClick(tile.id)}

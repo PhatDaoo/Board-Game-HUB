@@ -2644,7 +2644,42 @@ select {
   backdrop-filter: blur(10px);
 }
 
-/* Face-to-Face Tabletop Mode: rotate top-edge tiles & tokens 180deg for opposite player */
-.board-frame.face-to-face .board-tile.side-top {
+/* Face-to-Face Tabletop Mode: real physical Monopoly orientation on all 4 sides & 4 corners */
+.board-frame.face-to-face .board-tile.side-top .tile-body {
   transform: rotate(180deg);
+}
+
+.board-frame.face-to-face .board-tile.side-left .tile-body {
+  transform: rotate(90deg);
+  width: 56px;
+  max-width: 100%;
+}
+
+.board-frame.face-to-face .board-tile.side-right .tile-body {
+  transform: rotate(-90deg);
+  width: 56px;
+  max-width: 100%;
+}
+
+.board-frame.face-to-face .board-tile.side-left .tile-name,
+.board-frame.face-to-face .board-tile.side-right .tile-name {
+  font-size: clamp(6.5px, 0.78vw, 9px);
+  line-height: 1.05;
+}
+
+/* 4 Corner tiles: diagonal 45° outward so players on both adjacent edges read naturally */
+.board-frame.face-to-face .board-tile[data-tile-id='0'] .tile-body {
+  transform: rotate(-45deg);
+}
+
+.board-frame.face-to-face .board-tile[data-tile-id='10'] .tile-body {
+  transform: rotate(45deg);
+}
+
+.board-frame.face-to-face .board-tile[data-tile-id='20'] .tile-body {
+  transform: rotate(135deg);
+}
+
+.board-frame.face-to-face .board-tile[data-tile-id='30'] .tile-body {
+  transform: rotate(-135deg);
 }
