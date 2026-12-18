@@ -100,6 +100,7 @@ export const MonopolyBoard: React.FC<MonopolyBoardProps> = ({
   const [pitch, setPitch] = useState(30);
   const [userZoom, setUserZoom] = useState(1);
   const [followCam, setFollowCam] = useState(true);
+  const [faceToFace, setFaceToFace] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -520,7 +521,7 @@ export const MonopolyBoard: React.FC<MonopolyBoardProps> = ({
     >
       <div
         ref={boardFrameRef}
-        className={`board-frame ${view3D ? 'view-3d' : ''} ${
+        className={`board-frame ${view3D ? 'view-3d' : ''} ${faceToFace ? 'face-to-face' : ''} ${
           isDragging ? 'no-transition' : ''
         } ${isFollowingHop ? 'is-following' : ''} ${isViewingDice ? 'is-viewing-dice' : ''}`}
         style={boardStyle}
@@ -787,6 +788,13 @@ export const MonopolyBoard: React.FC<MonopolyBoardProps> = ({
           onClick={() => setFollowCam((f) => !f)}
         >
           {followCam ? t('camFollowOn') : t('camFollowOff')}
+        </button>
+        <button
+          type="button"
+          className={`cam-btn ${faceToFace ? 'active' : ''}`}
+          onClick={() => setFaceToFace((v) => !v)}
+        >
+          {locale === 'vi' ? 'Đối Mặt' : 'Face-to-Face'}
         </button>
         {view3D && <span className="cam-hint">{t('camDragHint')}</span>}
       </div>

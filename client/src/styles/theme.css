@@ -2643,3 +2643,8 @@ select {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(10px);
 }
+
+/* Face-to-Face Tabletop Mode: rotate top-edge tiles & tokens 180deg for opposite player */
+.board-frame.face-to-face .board-tile.side-top {
+  transform: rotate(180deg);
+}

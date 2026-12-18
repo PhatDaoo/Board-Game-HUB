@@ -31,7 +31,6 @@ export const App: React.FC = () => {
   const [guideOpen, setGuideOpen] = useState(false);
   const [targetPowerCard, setTargetPowerCard] = useState<PowerCardInstance | null>(null);
   const [muted, setMuted] = useState(sound.isMuted());
-  const [view3D, setView3D] = useState(true);
 
   const isInGame = ctrl.mode === 'PLAYING_OFFLINE' || ctrl.mode === 'PLAYING_ONLINE';
   useEffect(() => {
@@ -120,22 +119,6 @@ export const App: React.FC = () => {
         </div>
 
         <div className="topbar-actions">
-          <div className="lang-toggle" role="group" aria-label="Camera perspective">
-            <button
-              type="button"
-              className={`lang-toggle-btn ${view3D ? 'active' : ''}`}
-              onClick={() => setView3D(true)}
-            >
-              3D
-            </button>
-            <button
-              type="button"
-              className={`lang-toggle-btn ${!view3D ? 'active' : ''}`}
-              onClick={() => setView3D(false)}
-            >
-              2D
-            </button>
-          </div>
           <button
             type="button"
             className="btn-ghost btn-sm"
@@ -165,7 +148,7 @@ export const App: React.FC = () => {
             game={ctrl.gameState}
             animation={ctrl.animation}
             activeEmotes={ctrl.activeEmotes}
-            view3D={view3D}
+            view3D={false}
             canRollNow={canRollNow}
             onThrowDice={handleThrowDice}
             onSelectTile={setSelectedTileId}
