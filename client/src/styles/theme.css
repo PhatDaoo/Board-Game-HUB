@@ -2683,3 +2683,93 @@ select {
 .board-frame.face-to-face .board-tile[data-tile-id='30'] .tile-body {
   transform: rotate(-135deg);
 }
+
+/* ==================== MOBILE PHONE UX PRO MAX (<= 640px) ==================== */
+@media (max-width: 640px) {
+  .lobby-shell {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .brand-lockup h1 {
+    font-size: 20px;
+  }
+
+  .topbar-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .lobby-grid,
+  .mode-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .lobby-card {
+    padding: 13px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on inputs & ensure 44px touch targets */
+  .text-input,
+  .select-input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-ghost {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 36px;
+  }
+
+  .game-topbar {
+    height: auto;
+    min-height: 48px;
+    padding: max(6px, env(safe-area-inset-top)) 8px 6px;
+    gap: 6px;
+  }
+
+  .game-topbar-left strong {
+    display: none;
+  }
+
+  .game-body {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: minmax(0, 1fr) minmax(170px, 34dvh) !important;
+  }
+
+  .board-frame {
+    width: min(95vw, 56dvh) !important;
+    height: min(95vw, 56dvh) !important;
+  }
+
+  .camera-hud {
+    bottom: 6px;
+    padding: 4px 8px;
+    gap: 6px;
+    max-width: 96vw;
+  }
+
+  .cam-btn {
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+
+  .sidebar {
+    border-left: none;
+    border-top: 1px solid var(--border-dark);
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+
+  .modal-card {
+    max-width: 95vw;
+    max-height: 86dvh;
+    overflow-y: auto;
+  }
+}
