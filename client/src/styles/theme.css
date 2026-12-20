@@ -2773,3 +2773,32 @@ select {
     overflow-y: auto;
   }
 }
+
+/* ==================== COLLAPSIBLE SIDEBAR (ALL DEVICES) ==================== */
+.panel-toggle-active {
+  background: var(--accent-gold) !important;
+  color: #0b0f18 !important;
+  border-color: var(--accent-gold) !important;
+}
+
+.game-layout.panel-hidden {
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 1fr !important;
+}
+
+.game-layout.panel-hidden > aside,
+.game-layout.panel-hidden .sidebar {
+  display: none !important;
+}
+
+.game-layout.panel-hidden .board-frame {
+  width: min(94vw, 84dvh) !important;
+  height: min(94vw, 84dvh) !important;
+}
+
+@media (max-width: 640px) {
+  .game-layout:not(.panel-hidden) {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: minmax(0, 1fr) minmax(170px, 34dvh) !important;
+  }
+}

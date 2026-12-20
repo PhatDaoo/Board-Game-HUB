@@ -24,13 +24,14 @@ import { RulesGuideModal } from './components/RulesGuideModal';
 import { sound } from './services/sound';
 
 export const App: React.FC = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const ctrl = useGameController();
   const [selectedTileId, setSelectedTileId] = useState<number | null>(null);
   const [tradeModalOpen, setTradeModalOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [targetPowerCard, setTargetPowerCard] = useState<PowerCardInstance | null>(null);
   const [muted, setMuted] = useState(sound.isMuted());
+  const [panelHidden, setPanelHidden] = useState(false);
 
   const isInGame = ctrl.mode === 'PLAYING_OFFLINE' || ctrl.mode === 'PLAYING_ONLINE';
   useEffect(() => {
@@ -121,6 +122,19 @@ export const App: React.FC = () => {
         <div className="topbar-actions">
           <button
             type="button"
+            className={`btn-ghost btn-sm ${panelHidden ? 'panel-toggle-active' : ''}`}
+            onClick={() => setPanelHidden((v) => !v)}
+          >
+            {panelHidden
+              ? locale === 'vi'
+                ? 'Mở bảng'
+                : 'Panel'
+              : locale === 'vi'
+              ? 'Full bàn'
+              : 'Full Board'}
+          </button>
+          <button
+            type="button"
             className="btn-ghost btn-sm"
             onClick={() => setGuideOpen(true)}
             title={t('rulesGuideBtn')}
@@ -142,7 +156,7 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      <main className="game-layout">
+      <main className={`game-layout ${panelHidden ? 'panel-hidden' : ''}`}>
         <div className="board-stage">
           <MonopolyBoard
             game={ctrl.gameState}
